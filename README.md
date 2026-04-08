@@ -250,6 +250,11 @@ explicit and reproducible.
 - `artifacts/analysis_stratified_report/`: stratified metrics by disagreement bucket,
   predicted-vs-true scatter plots, qualitative examples, and figure notes
 
+## Final Results and Submission
+
+- [Final model comparison and integration notes](docs/final_results.md)
+- [Submission checklist and known risks](docs/submission_checklist.md)
+
 ## Notes
 
 - Use GitHub issues and the project board as the source of truth for work tracking.
