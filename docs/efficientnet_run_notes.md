@@ -1,6 +1,6 @@
 # EfficientNet Run Notes
 
-Issue #13. Both `efficientnet_b0` and `efficientnet_b2` are supported by the existing training pipeline.
+Both `efficientnet_b0` and `efficientnet_b2` are supported by the existing training pipeline.
 
 ## Variants
 
@@ -85,4 +85,4 @@ On this short run, ResNet-50 remained best. EfficientNet-B2 at 288 outperformed 
 ## Notes
 
 - If B2 does not beat B0, stick with B0 for the final report — the extra resolution is not worth the compute at this dataset size.
-- Whichever EfficientNet variant wins feeds into Issue #10 (Grad-CAM) and Issue #9 (stratified analysis).
+- The selected EfficientNet variant should also be used for explainability and stratified analysis workflows.

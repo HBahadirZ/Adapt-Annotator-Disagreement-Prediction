@@ -1,90 +1,92 @@
-# ADAPT: Annotator Disagreement Assessment from Pigmented-lesion Traits
+# ADAPT: Predicting Annotator Disagreement in Skin Lesion Segmentation
 
-ADAPT predicts annotator disagreement in skin-lesion segmentation from the image alone.
-The current repository includes dataset validation, a reusable PyTorch data-loading stack,
-baseline regression models, and a CNN training pipeline.
+ADAPT is a deep learning project that predicts expected annotator agreement
+(`dice_score_mean`) from a dermoscopy image. Lower predicted agreement implies
+higher disagreement risk and can be used to prioritize difficult cases for
+review.
 
-## Project Links
+This repository includes:
 
-| [Timesheet](https://1sfu-my.sharepoint.com/:x:/g/personal/hamarneh_sfu_ca/IQAwDBBvbGpdT52UPKvD1LuQAZXBZ11efwcu8i4n4XwBwKw?e=XwOeBo) | [Slack channel](https://cmpt419spring2026.slack.com/archives/C0AAA2MRJ5A) | [Project report](https://www.overleaf.com/5868788237hghbqbrhgzqr#6317e3) |
-|-----------|---------------|-------------------------|
+- a reproducible PyTorch training pipeline for CNN regression backbones
+- baseline models for comparison
+- a shared evaluation module for consistent metrics
+- analysis utilities for distribution auditing and stratified reporting
+- an optional Gradio interface for interactive inference and workflow execution
 
-Additional references:
+## Final Results
 
-- GitHub project board: [CMPT 419 - Annotator Disagreement Prediction](https://github.com/users/mitchtjb/projects/6)
-- Proposal: [CMPT419_Project_Proposal_Annotator_Disagreement_Prediction.md](./CMPT419_Project_Proposal_Annotator_Disagreement_Prediction.md)
-- Reference paper: [Image-Dependent-Annotation-Variability.pdf](./Image-Dependent-Annotation-Variability.pdf)
+The best model was `efficientnet_b0`, with strong correlation on unseen test
+data and clear gains over baselines.
+
+### Test Split
+
+| Model | MSE | MAE | RMSE | Pearson r |
+|---|---:|---:|---:|---:|
+| **EfficientNet-B0** | 0.0268 | 0.1060 | 0.1636 | **0.6163** |
+| ResNet-50 | 0.0282 | 0.1050 | 0.1679 | 0.6009 |
+| Constant mean | 0.0389 | 0.1444 | 0.1973 | ~0 |
+| Linear filesize regression | 0.0393 | 0.1438 | 0.1982 | 0.0114 |
+| ResNet-18 | 0.0799 | 0.2024 | 0.2826 | 0.0496 |
+
+### Validation Split
+
+| Model | MSE | MAE | RMSE | Pearson r |
+|---|---:|---:|---:|---:|
+| **EfficientNet-B0** | **0.0162** | 0.0922 | **0.1273** | **0.7705** |
+| ResNet-50 | 0.0166 | **0.0880** | 0.1290 | 0.7691 |
+| Constant mean | 0.0378 | 0.1391 | 0.1945 | ~0 |
+| Linear filesize regression | 0.0378 | 0.1384 | 0.1943 | 0.0622 |
+| ResNet-18 | 0.0819 | 0.2099 | 0.2862 | 0.0340 |
+
+Additional analysis and ablation notes are available in
+`docs/final_results.md`.
 
 ## Repository Layout
 
 ```text
-repository
-├── docs/                         Project workflow and dataset contract docs
-├── scripts/                      Validation and setup helpers
+2026_1_project_02/
+├── docs/
+│   ├── dataset_manifest.md
+│   ├── explainability_stretch_goal.md
+│   ├── final_results.md
+│   └── efficientnet_run_notes.md
+├── scripts/
+│   ├── compare_backbones.py
+│   ├── explainability_gradcam.py
+│   ├── run_gradio_app.py
+│   ├── validate_dataset_manifest.py
+│   ├── verify_baselines.py
+│   ├── verify_data_loading.py
+│   ├── verify_explainability.py
+│   ├── verify_reproducibility_cli.py
+│   └── verify_training_pipeline.py
 ├── src/
-│   ├── analysis_distribution_audit/   EDA audit script plus checked-in example outputs
-│   ├── data_loading/                  Dataset, model, and training pipeline
-│   ├── baselines.py                   Baseline predictors and metrics export
-│   └── run.py                         Top-level CLI for baseline runs
-├── requirements.yml               Conda environment definition
+│   ├── analysis_distribution_audit/
+│   ├── data_loading/
+│   ├── baselines.py
+│   ├── evaluate.py
+│   ├── gradio_app.py
+│   ├── inference.py
+│   ├── inspect_run.py
+│   └── run.py
+├── requirements.yml
 └── README.md
 ```
 
-## Installation
+## Quick Start
 
-The tested setup path is Conda.
+### 1) Clone and install
 
 ```bash
-git clone git@github.com:sfu-cmpt419/2026_1_project_02.git
-cd 2026_1_project_02
+git clone https://github.com/<your-username>/<your-repo>.git
+cd <your-repo>
 conda env create -f requirements.yml
 conda activate adapt
 ```
 
-If you change dependencies later, update the existing environment with:
+### 2) Prepare local dataset
 
-```bash
-conda env update -f requirements.yml --prune
-```
-
-All reproducible project commands below use the same top-level entrypoint:
-
-```bash
-python3 -m src.run --help
-```
-
-That keeps training, evaluation, and baseline runs on one stable CLI instead of
-mixing internal module paths.
-
-## Optional Gradio UI
-
-If you want a browser-based front end for the existing workflow, launch the
-optional Gradio app:
-
-```bash
-python3 scripts/run_gradio_app.py
-```
-
-The UI wraps the same project operations already documented below:
-
-- single-image inference from a saved `best_checkpoint.pt`
-- dataset validation
-- baseline runs
-- model training
-- hyperparameter search
-- evaluation from a run directory or saved prediction CSVs
-
-The CLI remains the reproducible source of truth. The Gradio app is just a
-convenience layer on top.
-
-The new inference tab is the end-user entrypoint: upload a dermoscopy image,
-choose a trained checkpoint, and the app returns the predicted
-`dice_score_mean` (expected annotator agreement) plus the complementary
-disagreement risk. This is a model-usage interface, not a diagnostic claim.
-
-## Dataset Layout
-
-Local data is expected under `data/` and should not be committed:
+Dataset files are not committed. Create this local structure:
 
 ```text
 data/
@@ -95,7 +97,7 @@ data/
     └── test.csv
 ```
 
-Required partition CSV columns:
+Expected required CSV columns:
 
 - `image`
 - `dice_score_mean`
@@ -105,159 +107,104 @@ Required partition CSV columns:
 - `is_malignant`
 - `dice_range`
 
-The code derives `image_id` from the filename stem and assumes each file lives
-under `data/images/`.
+Full schema details: `docs/dataset_manifest.md`.
 
-See [docs/dataset_manifest.md](./docs/dataset_manifest.md) for the full contract.
+### 3) Validate data and smoke-test
+
+```bash
+python scripts/validate_dataset_manifest.py --dataset-root data
+python scripts/verify_data_loading.py
+```
 
 ## Reproducible Workflow
 
-### 1. Validate the dataset contract
+Run all commands from the repository root.
 
-Validate a local dataset layout before running models:
+### Baselines
 
 ```bash
-python3 scripts/validate_dataset_manifest.py --dataset-root data
+python -m src.run baselines --dataset-root data --output-dir artifacts/baselines
 ```
 
-Create a tiny synthetic fixture and verify the data loader without the real dataset:
+### Train a model
 
 ```bash
-python3 scripts/verify_data_loading.py
-```
-
-Smoke-test the real dataloaders:
-
-```bash
-python3 -m src.data_loading.dataset --dataset-root data
-```
-
-### 2. Run baselines
-
-Run baseline models:
-
-```bash
-python3 -m src.run baselines --dataset-root data --output-dir artifacts/baselines
-```
-
-Verify the baseline workflow on a synthetic fixture:
-
-```bash
-python3 scripts/verify_baselines.py
-```
-
-### 3. Train a model
-
-Train the ResNet regression pipeline:
-
-```bash
-python3 -m src.run train \
+python -m src.run train \
   --dataset-root data \
   --backbone resnet50 \
   --epochs 30 \
   --output-dir artifacts/training/resnet50
 ```
 
-Run hyperparameter search:
+### Hyperparameter search
 
 ```bash
-python3 -m src.run search \
+python -m src.run search \
   --dataset-root data \
   --n-trials 12 \
   --output-dir artifacts/training/search
 ```
 
-Verify the training workflow on a synthetic fixture:
+### Evaluate saved predictions
 
 ```bash
-python3 scripts/verify_training_pipeline.py
-```
-
-### 4. Re-evaluate saved predictions
-
-Score a completed run directory from the saved `predictions_<split>.csv` files:
-
-```bash
-python3 -m src.run evaluate \
+python -m src.run evaluate \
   --run-dir artifacts/training/resnet50 \
   --title "ResNet-50 evaluation" \
   --json
 ```
 
-You can also evaluate one or more prediction CSVs directly:
+### Compare trained backbones
 
 ```bash
-python3 -m src.run evaluate \
-  --predictions-csv artifacts/baselines/predictions_constant_mean_test.csv \
-  --title "Constant baseline test split"
+python scripts/compare_backbones.py \
+  --run-dirs artifacts/training/resnet50 \
+             artifacts/training/efficientnet_b0 \
+             artifacts/training/resnet18 \
+  --output artifacts/comparison_table.csv
 ```
 
-Verify the documented CLI workflow end to end on synthetic data:
+## Optional Gradio App
+
+Launch interactive UI:
 
 ```bash
-python3 scripts/verify_reproducibility_cli.py
+python scripts/run_gradio_app.py
 ```
 
-### 5. Analysis and stretch-goal utilities
+The app provides tabs for inference, dataset validation, baseline runs,
+training, search, and evaluation.
 
-Run the target distribution audit:
+## Project Outputs
+
+Generated artifacts are written to:
+
+- `artifacts/baselines/` baseline metrics and predictions
+- `artifacts/training/<run-name>/` checkpoints, configs, logs, and predictions
+- `artifacts/training/search/` hyperparameter trial outputs
+- `artifacts/analysis_distribution_audit/` target distribution analysis
+- `artifacts/explainability/` Grad-CAM overlays (ResNet backbones)
+- `artifacts/analysis_stratified_report/` bucket-wise performance analysis
+
+## Reproducibility Checks
+
+Synthetic verification scripts:
 
 ```bash
-python3 src/analysis_distribution_audit/AnalysisAudit.py \
-  --partitions-dir data/partitions \
-  --output-dir artifacts/analysis_distribution_audit
+python scripts/verify_baselines.py
+python scripts/verify_training_pipeline.py
+python scripts/verify_explainability.py
+python scripts/verify_reproducibility_cli.py
 ```
 
-### Explainability (stretch goal, issue #16)
+## Limitations
 
-Grad-CAM overlays for **ResNet-18 / ResNet-50** checkpoints only (`best_checkpoint.pt` from training):
+- Dataset is external and must be obtained separately.
+- Reported runs were performed on CPU; GPU can change runtime and exact metrics.
+- Grad-CAM support currently targets ResNet-18 and ResNet-50 only.
+- Target is bounded in `[0, 1]`, which can compress variance in high-agreement
+  subsets and affect Pearson correlation.
 
-```bash
-python3 scripts/explainability_gradcam.py \
-  --checkpoint artifacts/training/resnet50/best_checkpoint.pt \
-  --dataset-root data \
-  --split val \
-  --num-samples 5 \
-  --output-dir artifacts/explainability/gradcam_val \
-  --device cpu
-```
+## License
 
-Smoke test (synthetic data, no GPU required):
-
-```bash
-python3 scripts/verify_explainability.py
-```
-
-Details: [docs/explainability_stretch_goal.md](./docs/explainability_stretch_goal.md).
-
-Generate stratified report assets from prediction CSVs:
-
-```bash
-python3 src/analysis_distribution_audit/stratified_report.py \
-  --predictions "artifacts/training/resnet50/predictions_*.csv" \
-  --dataset-root data \
-  --output-dir artifacts/analysis_stratified_report
-```
-
-## Outputs
-
-Current outputs are written to these locations by default. The commands above
-either write there automatically or accept `--output-dir` so the location is
-explicit and reproducible.
-
-- `artifacts/baselines/`: baseline metrics JSON and per-split prediction CSVs
-  The lightweight regression baseline records `annotation_count_or_zero`, using
-  `num_masks` when available and falling back to `num_annotations` for older manifests.
-- `artifacts/training/<run-name>/`: checkpoint bundle, run config, epoch metrics CSV,
-  training history JSON, split prediction CSVs, and summary metrics JSON
-- `artifacts/training/search/`: per-trial subdirectories plus `search_results.json`
-- `artifacts/analysis_distribution_audit/`: EDA tables, markdown summary, and figures
-- `artifacts/explainability/`: Grad-CAM overlays and `examples_manifest.json` (created by you)
-- `artifacts/analysis_stratified_report/`: stratified metrics by disagreement bucket,
-  predicted-vs-true scatter plots, qualitative examples, and figure notes
-
-## Notes
-
-- Use GitHub issues and the project board as the source of truth for work tracking.
-- Keep reusable implementation code in `src/`, human-facing docs in `docs/`, and one-off scripts in `scripts/`.
-- Read [docs/contributing.md](./docs/contributing.md) before starting work.
+This project is released under the terms in `LICENSE`.

@@ -1,6 +1,6 @@
 # Explainability and saliency (stretch goal)
 
-This document supports [issue #16](https://github.com/sfu-cmpt419/2026_1_project_02/issues/16). Treat all saliency outputs as **qualitative** unless you run a separate quantitative protocol.
+Treat all saliency outputs as **qualitative** unless you run a separate quantitative protocol.
 
 ## What is implemented
 

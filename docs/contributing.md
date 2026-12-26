@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This repository is organized for a course project with multiple collaborators working in parallel. Keep changes scoped, attributable, and easy to review.
+This repository is organized to keep work scoped, attributable, and easy to review.
 
 ## Working Agreement
 
@@ -49,7 +49,7 @@ If a new top-level directory is needed, document its purpose in the README in th
 When you introduce a new workflow, script, or file convention:
 
 - update the README if it affects project usage,
-- update issue threads with any changed assumptions,
+- document changed assumptions in the relevant PR or issue discussion,
 - add short doc comments only where code behavior is not obvious.
 
 ## Reproducibility Standard
